@@ -4,7 +4,6 @@ from typing import List
 from MetroSpApi.data import Database
 from MetroSpApi.domain.exceptions import ApiException
 from MetroSpApi.domain.models import Lines, Stations
-from MetroSpApi.domain.schemas import LineResponse
 from MetroSpApi.domain.schemas.stations_schemas import StationDetailsResponse, StationResponse
 
 
