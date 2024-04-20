@@ -22,7 +22,7 @@ class RoutesService:
         if not station_to_info:
             raise ApiException(404, f'Station with id {station_to} not found', 2)
 
-        path_finder = PathFinder(self.db, station_from, station_to)
+        path_finder = PathFinder(self.db, station_from_info, station_to_info)
 
         solutions = await path_finder.get_solutions()
         response = []

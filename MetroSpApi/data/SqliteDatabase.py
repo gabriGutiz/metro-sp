@@ -22,10 +22,10 @@ def query_execution(func: callable):
 class Database:
     connection = None
 
-    def __init__(self):
+    def __init__(self, db_path=DATABASE_PATH):
         if Database.connection is None:
             try:
-                Database.connection = sqlite.connect(DATABASE_PATH, check_same_thread=False)
+                Database.connection = sqlite.connect(db_path, check_same_thread=False)
             except Exception as error:
                 print("Error: Connection not established {}".format(error))
 
@@ -81,7 +81,7 @@ class Database:
 
     @query_execution
     async def get_station_by_id(self, station_id: int) -> Stations:
-        query = '''SELECT id, name FROM stations WHERE id=?;'''
+        query = '''SELECT id, name, latitude, longitude FROM stations WHERE id=?;'''
         stations = await Database._execute_query(query, Stations, (station_id,))
 
         if stations:

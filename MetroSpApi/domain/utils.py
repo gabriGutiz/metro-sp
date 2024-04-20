@@ -1,7 +1,9 @@
 
+import geopy.distance as gd
 from typing import List
+
 from MetroSpApi.data.SqliteDatabase import Database
-from MetroSpApi.domain.schemas.routes_schemas import RouteResponse
+from MetroSpApi.domain.models import Stations
 
 
 class Tree:
@@ -33,9 +35,10 @@ class Tree:
 
 
 class PathFinder:
-    def __init__(self, db: Database, station_from: int, station_to: int):
+    def __init__(self, db: Database, station_from: Stations, station_to: Stations):
         self.db = db
         self.station_from = station_from
+        self.lines_to = []
         self.station_to = station_to
         self.solutions: List[Tree] = []
 
@@ -46,11 +49,32 @@ class PathFinder:
 
 
     def _is_destination(self, id_station: int) -> bool:
-        return id_station == self.station_to
+        return id_station == self.station_to.id
 
 
-    def _calculate_heuristic(self, state: int) -> float:
-        return 1.1
+    async def _is_same_line_as_destination(self, station: Stations) -> bool:
+        lines = await self.db.get_lines_from_station(station.id)
+        for line in lines:
+            if line in self.lines_to:
+                return True
+        return False
+
+
+    async def _calculate_heuristic(self, state: int) -> float:
+        station = await self.db.get_station_by_id(state)
+        return gd.geodesic(
+            (station.latitide, station.longitude),
+            (self.station_to.latitide, self.station_to.longitude)
+        ).km + (-2 if await self._is_same_line_as_destination(station) else 0)
+
+
+    async def _sorted_states(self, states: List[Tree]) -> List[Tree]:
+        st = sorted(
+            [(await self._calculate_heuristic(state.state), state) for state in states],
+            key=lambda x: x[0]
+        )
+        
+        return [s[1] for s in st]
 
 
     async def _solve(self, node) -> Tree:
@@ -63,7 +87,7 @@ class PathFinder:
                 continue
             new_nodes.append(node.new_state(possible_state))
 
-        new_nodes = sorted(new_nodes, key=lambda x: self._calculate_heuristic(x.state))
+        new_nodes = await self._sorted_states(new_nodes)
         if not new_nodes:
             return None
 
@@ -88,7 +112,7 @@ class PathFinder:
         if not new_nodes:
             return None
 
-        new_nodes = sorted(new_nodes, key=lambda x: self._calculate_heuristic(x.state))
+        new_nodes = await self._sorted_states(new_nodes)
         for new_node in new_nodes:
             solution = await self._solve_multiple(new_node)
             if solution:
@@ -100,12 +124,14 @@ class PathFinder:
 
 
     async def solve(self) -> Tree:
-        start = Tree(self.station_from)
+        self.lines_to = await self.db.get_lines_from_station(self.station_to.id)
+        start = Tree(self.station_from.id)
         return await self._solve(start)
 
 
     async def get_solutions(self) -> List[List[int]]:
-        start = Tree(self.station_from)
+        self.lines_to = await self.db.get_lines_from_station(self.station_to.id)
+        start = Tree(self.station_from.id)
         await self._solve_multiple(start)
 
         return [t.get_positions() for t in self.solutions]
