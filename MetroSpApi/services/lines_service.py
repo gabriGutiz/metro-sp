@@ -1,4 +1,3 @@
-
 from typing import List
 
 from MetroSpApi.data import Database
@@ -9,7 +8,6 @@ class LinesService:
 
     def __init__(self, db: Database):
         self.db = db
-
 
     async def get_lines(self) -> List[LineResponse]:
         lines = await self.db.get_lines()

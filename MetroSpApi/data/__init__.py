@@ -1,2 +1,1 @@
-
 from .SqliteDatabase import Database

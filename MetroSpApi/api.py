@@ -1,17 +1,16 @@
-
-from fastapi import FastAPI, Depends
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from MetroSpApi.config import ALLOWED_HOSTS, API_PREFIX
 from MetroSpApi.controller.handlers.ApiExceptionHandler import http_error_handler
 from MetroSpApi.controller.router import router
-from MetroSpApi.config import API_PREFIX, ALLOWED_HOSTS
 from MetroSpApi.domain.exceptions import ApiException
 
 
 def get_application() -> FastAPI:
-    ''' Configure, start and return the application '''
-    
-    application = FastAPI(title='São Paulo Subway')
+    """Configure, start and return the application"""
+
+    application = FastAPI(title="São Paulo Subway")
 
     ## Generate database tables
     # Base.metadata.create_all(bind=engine)
@@ -30,5 +29,5 @@ def get_application() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-    
+
     return application
